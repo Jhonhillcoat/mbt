@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Innowatt by PAE - MVP UdeSA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .metric-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e5e7eb;
+        }
+        .ticker-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .semaphore {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        .semaphore.green { background-color: #10b981; }
+        .semaphore.yellow { background-color: #f59e0b; }
+        .semaphore.red { background-color: #ef4444; }
+        .semaphore.gray { background-color: #6b7280; }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+        .autopilot-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Innowatt by PAE</h1>
+                <p class="text-gray-600">MVP - UdeSA Business & Technology</p>
+                <p class="text-sm text-gray-500">100 participantes simulados | Broker P2P en tiempo real</p>
+            </div>
+            <button onclick="refreshData()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                🔄 Actualizar
+            </button>
+        </div>
+
+        <!-- Métricas del Mercado -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="metric-card">
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">Participantes Activos</h3>
+                <p class="text-3xl font-bold text-blue-600" id="activeParticipants">100</p>
+                <p class="text-sm text-gray-500">40% Prosumidores</p>
+            </div>
+            <div class="metric-card">
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">Precio P2P Promedio</h3>
+                <p class="text-3xl font-bold text-green-600" id="avgP2PPrice">$45.2</p>
+                <p class="text-sm text-gray-500">ARS/kWh</p>
+            </div>
+            <div class="metric-card">
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">Volumen 24h</h3>
+                <p class="text-3xl font-bold text-purple-600" id="volume24h">1,247</p>
+                <p class="text-sm text-gray-500">kWh</p>
+            </div>
+            <div class="metric-card">
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">Ahorro Total</h3>
+                <p class="text-3xl font-bold text-orange-600" id="totalSavings">$12,450</p>
+                <p class="text-sm text-gray-500">ARS</p>
+            </div>
+        </div>
+
+        <!-- Ticker de Energía -->
+        <div class="ticker-card mb-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <div class="semaphore green" id="tickerSemaphore"></div>
+                    <div>
+                        <h3 class="text-xl font-bold" id="tickerRecommendation">COMPRAR P2P</h3>
+                        <p class="text-sm opacity-90" id="tickerExplanation">Ahorrás 15%, origen 100% solar local</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm opacity-90">Precio Red: <span id="gridPrice">$52.3</span></p>
+                    <p class="text-sm opacity-90">Precio P2P: <span id="p2pPrice">$45.2</span></p>
+                    <p class="text-sm opacity-90">CO₂ evitado: <span id="co2Avoided">2.3 kg</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráfico de Velas -->
+        <div class="metric-card mb-8">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Gráfico de Precios P2P</h3>
+            <div class="chart-container">
+                <canvas id="candlestickChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Autopilot -->
+        <div class="autopilot-card mb-8">
+            <h3 class="text-xl font-bold mb-4">🤖 Sistema Autopilot</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-semibold mb-2">Pronósticos</h4>
+                    <div class="space-y-2 text-sm">
+                        <p>Solar: <span id="forecastSolar">2.4 kW</span></p>
+                        <p>Eólica: <span id="forecastWind">1.2 kW</span></p>
+                        <p>Consumo: <span id="forecastConsumption">3.1 kW</span></p>
+                        <p>Precio Red: <span id="forecastGridPrice">$52.3</span></p>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-2">Órdenes Activas</h4>
+                    <div id="autopilotOrders" class="space-y-2 text-sm">
+                        <p>• Compra: 2.5 kWh @ $44.5</p>
+                        <p>• Venta: 1.8 kWh @ $46.2</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formularios de Trading -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Oferta de Venta -->
+            <div class="metric-card">
+                <h3 class="text-xl font-semibold text-gray-700 mb-4">💡 Crear Oferta de Venta</h3>
+                <form id="sellForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Energía (kWh)</label>
+                        <input type="number" id="sellEnergy" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="2.5" step="0.1" min="0.1">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Precio (ARS/kWh)</label>
+                        <input type="number" id="sellPrice" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="45.0" step="0.1" min="0.1">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Energía</label>
+                        <select id="sellType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="solar">Solar</option>
+                            <option value="wind">Eólica</option>
+                            <option value="mixed">Mixta</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors">
+                        Crear Oferta
+                    </button>
+                </form>
+            </div>
+
+            <!-- Demanda de Compra -->
+            <div class="metric-card">
+                <h3 class="text-xl font-semibold text-gray-700 mb-4">🛒 Crear Demanda de Compra</h3>
+                <form id="buyForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Energía (kWh)</label>
+                        <input type="number" id="buyEnergy" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="3.0" step="0.1" min="0.1">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Precio Máximo (ARS/kWh)</label>
+                        <input type="number" id="buyMaxPrice" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="50.0" step="0.1" min="0.1">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Demanda</label>
+                        <select id="buyType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="consumption">Consumo</option>
+                            <option value="battery_charge">Carga de Batería</option>
+                            <option value="mixed">Mixta</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors">
+                        Crear Demanda
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Historial de Trading -->
+        <div class="metric-card">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">📊 Historial de Trading</h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Energía</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Precio</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradingHistory" class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600">Venta</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2.5 kWh</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">$45.2</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">$113.0</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Completada</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2024-01-15 14:30</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">Compra</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">3.0 kWh</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">$44.8</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">$134.4</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Pendiente</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2024-01-15 15:45</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let candlestickChart;
+        let marketData = {
+            participants: [],
+            transactions: [],
+            prices: [],
+            offers: [],
+            demands: []
+        };
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeData();
+            initializeChart();
+            setupEventListeners();
+            refreshData();
+        });
+
+        // Inicializar datos
+        function initializeData() {
+            // Generar participantes simulados
+            for (let i = 0; i < 100; i++) {
+                marketData.participants.push({
+                    id: `participant_${i}`,
+                    name: `Usuario ${i + 1}`,
+                    role: Math.random() < 0.4 ? 'prosumer' : 'consumer',
+                    pvCapacity: Math.random() < 0.4 ? Math.random() * 10 + 2 : 0,
+                    windCapacity: Math.random() < 0.2 ? Math.random() * 5 + 1 : 0,
+                    coordinates: {
+                        lat: -34.6 + (Math.random() - 0.5) * 0.1,
+                        lng: -58.4 + (Math.random() - 0.5) * 0.1
+                    }
+                });
+            }
+
+            // Generar transacciones simuladas
+            for (let i = 0; i < 50; i++) {
+                marketData.transactions.push({
+                    id: `tx_${i}`,
+                    type: Math.random() < 0.5 ? 'p2p_purchase' : 'p2p_sale',
+                    energyKwh: Math.random() * 5 + 1,
+                    pricePerKwh: 40 + Math.random() * 20,
+                    timestamp: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000)
+                });
+            }
+        }
+
+        // Inicializar gráfico
+        function initializeChart() {
+            const ctx = document.getElementById('candlestickChart').getContext('2d');
+            
+            // Generar datos de velas simulados
+            const candlestickData = generateCandlestickData();
+            
+            candlestickChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: candlestickData.labels,
+                    datasets: [{
+                        label: 'Precio P2P (ARS/kWh)',
+                        data: candlestickData.prices,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Precio (ARS/kWh)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tiempo'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Generar datos de velas
+        function generateCandlestickData() {
+            const labels = [];
+            const prices = [];
+            let basePrice = 45;
+            
+            for (let i = 0; i < 24; i++) {
+                const hour = new Date();
+                hour.setHours(hour.getHours() - 24 + i);
+                labels.push(hour.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }));
+                
+                // Simular variación de precios
+                basePrice += (Math.random() - 0.5) * 2;
+                basePrice = Math.max(35, Math.min(60, basePrice));
+                prices.push(basePrice);
+            }
+            
+            return { labels, prices };
+        }
+
+        // Configurar event listeners
+        function setupEventListeners() {
+            document.getElementById('sellForm').addEventListener('submit', handleSellForm);
+            document.getElementById('buyForm').addEventListener('submit', handleBuyForm);
+        }
+
+        // Manejar formulario de venta
+        function handleSellForm(e) {
+            e.preventDefault();
+            const energy = parseFloat(document.getElementById('sellEnergy').value);
+            const price = parseFloat(document.getElementById('sellPrice').value);
+            const type = document.getElementById('sellType').value;
+            
+            if (energy && price) {
+                // Simular creación de oferta
+                const offer = {
+                    id: `offer_${Date.now()}`,
+                    type: 'sale',
+                    energyKwh: energy,
+                    pricePerKwh: price,
+                    energyType: type,
+                    timestamp: new Date(),
+                    status: 'active'
+                };
+                
+                marketData.offers.push(offer);
+                alert(`Oferta de venta creada: ${energy} kWh a $${price}/kWh`);
+                document.getElementById('sellForm').reset();
+            }
+        }
+
+        // Manejar formulario de compra
+        function handleBuyForm(e) {
+            e.preventDefault();
+            const energy = parseFloat(document.getElementById('buyEnergy').value);
+            const maxPrice = parseFloat(document.getElementById('buyMaxPrice').value);
+            const type = document.getElementById('buyType').value;
+            
+            if (energy && maxPrice) {
+                // Simular creación de demanda
+                const demand = {
+                    id: `demand_${Date.now()}`,
+                    type: 'purchase',
+                    energyKwh: energy,
+                    maxPricePerKwh: maxPrice,
+                    demandType: type,
+                    timestamp: new Date(),
+                    status: 'active'
+                };
+                
+                marketData.demands.push(demand);
+                alert(`Demanda de compra creada: ${energy} kWh máximo $${maxPrice}/kWh`);
+                document.getElementById('buyForm').reset();
+            }
+        }
+
+        // Actualizar datos
+        function refreshData() {
+            updateMarketMetrics();
+            updateEnergyTicker();
+            updateAutopilot();
+            updateTradingHistory();
+        }
+
+        // Actualizar métricas del mercado
+        function updateMarketMetrics() {
+            const activeParticipants = marketData.participants.length;
+            const avgP2PPrice = (40 + Math.random() * 20).toFixed(1);
+            const volume24h = (1000 + Math.random() * 500).toFixed(0);
+            const totalSavings = (10000 + Math.random() * 5000).toFixed(0);
+            
+            document.getElementById('activeParticipants').textContent = activeParticipants;
+            document.getElementById('avgP2PPrice').textContent = `$${avgP2PPrice}`;
+            document.getElementById('volume24h').textContent = volume24h;
+            document.getElementById('totalSavings').textContent = `$${totalSavings}`;
+        }
+
+        // Actualizar ticker de energía
+        function updateEnergyTicker() {
+            const gridPrice = (50 + Math.random() * 10).toFixed(1);
+            const p2pPrice = (40 + Math.random() * 15).toFixed(1);
+            const savings = ((gridPrice - p2pPrice) / gridPrice * 100).toFixed(0);
+            const co2Avoided = (1 + Math.random() * 3).toFixed(1);
+            
+            let recommendation, semaphoreClass, explanation;
+            
+            if (p2pPrice < gridPrice) {
+                recommendation = 'COMPRAR P2P';
+                semaphoreClass = 'green';
+                explanation = `Ahorrás ${savings}%, origen 100% solar local`;
+            } else if (gridPrice < p2pPrice) {
+                recommendation = 'IR A RED';
+                semaphoreClass = 'yellow';
+                explanation = `Red más barata, ahorrás ${savings}%`;
+            } else {
+                recommendation = 'ESPERAR';
+                semaphoreClass = 'gray';
+                explanation = 'Precios similares, espera mejor oportunidad';
+            }
+            
+            document.getElementById('tickerSemaphore').className = `semaphore ${semaphoreClass}`;
+            document.getElementById('tickerRecommendation').textContent = recommendation;
+            document.getElementById('tickerExplanation').textContent = explanation;
+            document.getElementById('gridPrice').textContent = `$${gridPrice}`;
+            document.getElementById('p2pPrice').textContent = `$${p2pPrice}`;
+            document.getElementById('co2Avoided').textContent = `${co2Avoided} kg`;
+        }
+
+        // Actualizar autopilot
+        function updateAutopilot() {
+            const forecastSolar = (2 + Math.random() * 3).toFixed(1);
+            const forecastWind = (1 + Math.random() * 2).toFixed(1);
+            const forecastConsumption = (2.5 + Math.random() * 2).toFixed(1);
+            const forecastGridPrice = (50 + Math.random() * 10).toFixed(1);
+            
+            document.getElementById('forecastSolar').textContent = `${forecastSolar} kW`;
+            document.getElementById('forecastWind').textContent = `${forecastWind} kW`;
+            document.getElementById('forecastConsumption').textContent = `${forecastConsumption} kW`;
+            document.getElementById('forecastGridPrice').textContent = `$${forecastGridPrice}`;
+            
+            // Generar órdenes simuladas
+            const orders = [
+                `• Compra: ${(2 + Math.random() * 2).toFixed(1)} kWh @ $${(40 + Math.random() * 10).toFixed(1)}`,
+                `• Venta: ${(1 + Math.random() * 2).toFixed(1)} kWh @ $${(45 + Math.random() * 10).toFixed(1)}`
+            ];
+            
+            document.getElementById('autopilotOrders').innerHTML = orders.map(order => `<p>${order}</p>`).join('');
+        }
+
+        // Actualizar historial de trading
+        function updateTradingHistory() {
+            // Simular actualización del historial
+            const historyRows = marketData.transactions.slice(-5).map(tx => {
+                const isSale = tx.type === 'p2p_sale';
+                const typeText = isSale ? 'Venta' : 'Compra';
+                const typeClass = isSale ? 'text-green-600' : 'text-blue-600';
+                const status = Math.random() < 0.7 ? 'Completada' : 'Pendiente';
+                const statusClass = status === 'Completada' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800';
+                
+                return `
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${typeClass}">${typeText}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${tx.energyKwh.toFixed(1)} kWh</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">$${tx.pricePerKwh.toFixed(1)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">$${(tx.energyKwh * tx.pricePerKwh).toFixed(1)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusClass}">${status}</span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${tx.timestamp.toLocaleString('es-ES')}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            document.getElementById('tradingHistory').innerHTML = historyRows;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Mercado P2P</title>
+</head>
+<body>
+    <h1>Test del Mercado P2P</h1>
+    <button onclick="testAPI()">Probar API</button>
+    <button onclick="generateData()">Generar Datos</button>
+    <div id="result"></div>
+
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Probando API...';
+            
+            try {
+                // Probar obtener ofertas
+                const offersResponse = await fetch('http://localhost:3000/api/market/offers');
+                const offersResult = await offersResponse.json();
+                
+                // Probar obtener estadísticas
+                const statsResponse = await fetch('http://localhost:3000/api/market/stats');
+                const statsResult = await statsResponse.json();
+                
+                resultDiv.innerHTML = `
+                    <h3>Resultados:</h3>
+                    <p><strong>Ofertas:</strong> ${offersResult.data ? offersResult.data.length : 0}</p>
+                    <p><strong>Estadísticas:</strong> ${JSON.stringify(statsResult.data, null, 2)}</p>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+
+        async function generateData() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Generando datos...';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/seed', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+                const result = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <h3>Datos Generados:</h3>
+                    <p><strong>Participantes:</strong> ${result.data.participants}</p>
+                    <p><strong>Ofertas:</strong> ${result.data.offers}</p>
+                    <p><strong>Mediciones:</strong> ${result.data.measurements}</p>
+                `;
+                
+                // Probar obtener ofertas después de generar datos
+                setTimeout(async () => {
+                    const offersResponse = await fetch('http://localhost:3000/api/market/offers');
+                    const offersResult = await offersResponse.json();
+                    
+                    resultDiv.innerHTML += `
+                        <h3>Ofertas después de generar datos:</h3>
+                        <p><strong>Cantidad:</strong> ${offersResult.data ? offersResult.data.length : 0}</p>
+                    `;
+                }, 1000);
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
